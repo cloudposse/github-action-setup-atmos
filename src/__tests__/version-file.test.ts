@@ -54,8 +54,11 @@ describe("getVersionFromFile", () => {
     expect(() => getVersionFromFile(path.join(dir, "missing"))).toThrow("does not exist");
   });
 
-  it("throws when the file is empty", () => {
-    const filePath = write(".tool-versions", "# only comments\n");
-    expect(() => getVersionFromFile(filePath)).toThrow("No atmos version found");
-  });
+  it.each(["# only comments\n", "terraform 1.7.0\n", "atmos # unpinned\n"])(
+    "throws when no Atmos version is declared in %j",
+    (content) => {
+      const filePath = write(".tool-versions", content);
+      expect(() => getVersionFromFile(filePath)).toThrow("No atmos version found");
+    }
+  );
 });

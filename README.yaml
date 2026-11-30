@@ -79,13 +79,13 @@ usage: |-
 
   ```yaml
   steps:
-    - uses: hashicorp/setup-terraform@v2
+    - uses: actions/checkout@v4
 
     - name: Setup atmos
-      uses: cloudposse/github-action-setup-atmos@v2
+      uses: cloudposse/github-action-setup-atmos@v3
       with:
         atmos-version-file: .tool-versions
-  ````
+  ```
 
   When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence.
 

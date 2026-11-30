@@ -49015,19 +49015,20 @@ var __webpack_exports__ = {};
 // ESM COMPAT FLAG
 __nccwpck_require__.r(__webpack_exports__);
 
+// EXTERNAL MODULE: external "fs"
+var external_fs_ = __nccwpck_require__(7147);
+var external_fs_default = /*#__PURE__*/__nccwpck_require__.n(external_fs_);
 // EXTERNAL MODULE: external "os"
 var external_os_ = __nccwpck_require__(2037);
 var external_os_default = /*#__PURE__*/__nccwpck_require__.n(external_os_);
+// EXTERNAL MODULE: external "path"
+var external_path_ = __nccwpck_require__(1017);
+var external_path_default = /*#__PURE__*/__nccwpck_require__.n(external_path_);
 // EXTERNAL MODULE: ./node_modules/@actions/core/lib/core.js
 var core = __nccwpck_require__(2186);
 // EXTERNAL MODULE: external "crypto"
 var external_crypto_ = __nccwpck_require__(6113);
 var external_crypto_default = /*#__PURE__*/__nccwpck_require__.n(external_crypto_);
-// EXTERNAL MODULE: external "fs"
-var external_fs_ = __nccwpck_require__(7147);
-var external_fs_default = /*#__PURE__*/__nccwpck_require__.n(external_fs_);
-// EXTERNAL MODULE: external "path"
-var external_path_ = __nccwpck_require__(1017);
 // EXTERNAL MODULE: ./node_modules/@actions/io/lib/io.js
 var io = __nccwpck_require__(7436);
 // EXTERNAL MODULE: ./node_modules/@actions/tool-cache/lib/tool-cache.js
@@ -49401,9 +49402,70 @@ const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), 
 
 
 
+
+
+const ATMOS_TOOL_NAME = "atmos";
+// Parses `.tool-versions` content (asdf/mise format) and returns the atmos
+// version, or an empty string when none is declared. Lines look like
+// `atmos 1.15.0`; comments (`#`) and blank lines are ignored.
+const parseToolVersions = (content) => {
+    for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) {
+            continue;
+        }
+        const [tool, version] = trimmed.split("#", 1)[0].trim().split(/\s+/);
+        if (tool === ATMOS_TOOL_NAME && version) {
+            return version;
+        }
+    }
+    return "";
+};
+// Returns the first non-empty, non-comment line of a plain version file
+// (e.g. `.atmos-version`), or an empty string when there is none.
+const parsePlainVersion = (content) => {
+    for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (trimmed && !trimmed.startsWith("#")) {
+            return trimmed;
+        }
+    }
+    return "";
+};
+// Reads an atmos version from a version file. Supports the asdf/mise
+// `.tool-versions` format (an `atmos <version>` line) and a plain version file
+// whose contents are the version string (e.g. `.atmos-version`).
+const getVersionFromFile = (filePath) => {
+    let content;
+    try {
+        content = external_fs_default().readFileSync(filePath, "utf8");
+    }
+    catch (error) {
+        if (error.code === "ENOENT") {
+            throw new Error(`The atmos-version-file '${filePath}' does not exist`);
+        }
+        throw error;
+    }
+    const version = external_path_default().basename(filePath) === ".tool-versions" ? parseToolVersions(content) : parsePlainVersion(content);
+    if (!version) {
+        throw new Error(`No atmos version found in '${filePath}'`);
+    }
+    return version;
+};
 const run = async () => {
     try {
-        const versionSpec = core.getInput("atmos-version");
+        let versionSpec = core.getInput("atmos-version");
+        const versionFile = core.getInput("atmos-version-file");
+        if (versionFile) {
+            if (versionSpec) {
+                core.warning("Both 'atmos-version' and 'atmos-version-file' inputs are specified, only 'atmos-version' will be used.");
+            }
+            else {
+                versionSpec = getVersionFromFile(versionFile);
+                core.info(`Resolved atmos version '${versionSpec}' from '${versionFile}'`);
+            }
+        }
+        versionSpec ||= "latest";
         core.info(`Setup atmos version spec ${versionSpec}`);
         const arch = core.getInput("architecture") || external_os_default().arch();
         const installWrapper = core.getInput("install-wrapper") === "true";

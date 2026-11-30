@@ -1,5 +1,6 @@
 import fs from "fs";
 import os from "os";
+import path from "path";
 
 import * as core from "@actions/core";
 
@@ -18,7 +19,7 @@ export const parseToolVersions = (content: string): string => {
       continue;
     }
 
-    const [tool, version] = trimmed.split(/\s+/);
+    const [tool, version] = trimmed.split("#", 1)[0].trim().split(/\s+/);
 
     if (tool === ATMOS_TOOL_NAME && version) {
       return version;
@@ -46,12 +47,17 @@ const parsePlainVersion = (content: string): string => {
 // `.tool-versions` format (an `atmos <version>` line) and a plain version file
 // whose contents are the version string (e.g. `.atmos-version`).
 export const getVersionFromFile = (filePath: string): string => {
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`The atmos-version-file '${filePath}' does not exist`);
+  let content: string;
+  try {
+    content = fs.readFileSync(filePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new Error(`The atmos-version-file '${filePath}' does not exist`);
+    }
+    throw error;
   }
-
-  const content = fs.readFileSync(filePath, "utf8");
-  const version = parseToolVersions(content) || parsePlainVersion(content);
+  const version =
+    path.basename(filePath) === ".tool-versions" ? parseToolVersions(content) : parsePlainVersion(content);
 
   if (!version) {
     throw new Error(`No atmos version found in '${filePath}'`);
@@ -66,7 +72,7 @@ export const run = async () => {
     const versionFile = core.getInput("atmos-version-file");
 
     if (versionFile) {
-      if (versionSpec && versionSpec !== "latest") {
+      if (versionSpec) {
         core.warning(
           "Both 'atmos-version' and 'atmos-version-file' inputs are specified, only 'atmos-version' will be used."
         );
@@ -76,6 +82,7 @@ export const run = async () => {
       }
     }
 
+    versionSpec ||= "latest";
     core.info(`Setup atmos version spec ${versionSpec}`);
 
     const arch = core.getInput("architecture") || os.arch();

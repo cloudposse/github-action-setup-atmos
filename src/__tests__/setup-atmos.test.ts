@@ -539,6 +539,27 @@ describe("Setup Atmos", () => {
   });
 
   describe("run", () => {
+    it.each([
+      ["", ".tool-versions", "1.2.3"],
+      ["latest", ".tool-versions", "latest"],
+      ["", "", "latest"]
+    ])("resolves version %j with file %j to %j", async (explicit, file, expected) => {
+      jest.spyOn(core, "getInput").mockImplementation((name) => {
+        if (name === "atmos-version") return explicit;
+        if (name === "atmos-version-file") return file;
+        return "";
+      });
+      mockReadFileSync(() => "atmos 1.2.3");
+      const install = jest
+        .spyOn(installer, "getAtmos")
+        .mockResolvedValue({ toolPath: "/cache/atmos", info: versionInfo });
+
+      await run();
+
+      expect(install.mock.calls[0][0]).toBe(expected);
+      if (explicit || !file) expect(fs.readFileSync).not.toHaveBeenCalled();
+    });
+
     it("sets the resolved version output", async () => {
       jest
         .spyOn(core, "getInput")

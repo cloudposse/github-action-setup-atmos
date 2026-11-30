@@ -73,13 +73,13 @@ The version can also be read from a file with the `atmos-version-file` input. Th
 
 ```yaml
 steps:
-  - uses: hashicorp/setup-terraform@v2
+  - uses: actions/checkout@v4
 
   - name: Setup atmos
-    uses: cloudposse/github-action-setup-atmos@v2
+    uses: cloudposse/github-action-setup-atmos@v3
     with:
       atmos-version-file: .tool-versions
-````
+```
 
 When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence.
 
@@ -133,7 +133,7 @@ steps:
 <!-- markdownlint-disable -->
 | Name | Description | Default | Required |
 |------|-------------|---------|----------|
-| atmos-version | Version Spec of the version to use. Examples: 1.x, 10.15.1, >=10.15.0. | latest | false |
+| atmos-version | Version Spec of the version to use. Defaults to latest when no version file is supplied. Examples: 1.x, 10.15.1, >=10.15.0. |  | false |
 | atmos-version-file | Path to a file that declares the atmos version to use. Supports the asdf/mise `.tool-versions` format (an `atmos <version>` line) and a plain version file whose contents are the version (e.g. `.atmos-version`). When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence. |  | false |
 | checksum-validation | Controls SHA256SUMS validation. Use `warn` to validate when checksums are published and warn when they are missing, `enforce` to fail when checksums are missing, or `skip` to disable checksum validation. Checksum mismatches always fail when validation runs. | warn | false |
 | install-wrapper | Flag to indicate if the wrapper script will be installed to wrap subsequent calls of the `atmos` binary and expose its STDOUT, STDERR, and exit code as outputs named `stdout`, `stderr`, and `exitcode` respectively. Defaults to `true`. | true | false |
