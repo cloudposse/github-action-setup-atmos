@@ -13,6 +13,9 @@ inputs:
       <version>` line) and a plain version file whose contents are the version (e.g. `.atmos-version`). When both
       `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence.
     required: false
+  install:
+    description: "Install Atmos on the runner. Set to false to return the version and container image and skip all installation."
+    default: "true"
   install-toolchain:
     description: "Run `atmos toolchain install` after setting up Atmos to install tools declared in the repository’s `.tool-versions` file."
     required: false
@@ -38,8 +41,10 @@ inputs:
       GHES, you can pass a personal access token for github.com if you are experiencing rate limiting.
     default: ${{ github.server_url == 'https://github.com' && github.token || '' }}
 outputs:
+  atmos-image:
+    description: "The official Atmos container image reference for the resolved version."
   atmos-version:
-    description: "The installed atmos version."
+    description: "The resolved Atmos release version."
 runs:
   using: "node24"
   main: "dist/index.js"

@@ -68,6 +68,11 @@ export const getVersionFromFile = (filePath: string): string => {
   return version;
 };
 
+const setVersionOutputs = (version: string) => {
+  core.setOutput("atmos-version", version);
+  core.setOutput("atmos-image", `ghcr.io/cloudposse/atmos:${version.replace(/^v/, "")}`);
+};
+
 export const run = async () => {
   try {
     let versionSpec = core.getInput("atmos-version");
@@ -94,6 +99,12 @@ export const run = async () => {
     const token = core.getInput("token");
     const auth = !token ? undefined : `token ${token}`;
 
+    if (!core.getBooleanInput("install")) {
+      const info = await installer.resolveAtmosVersion(versionSpec, auth, arch);
+      setVersionOutputs(info.resolvedVersion);
+      return;
+    }
+
     const { toolPath, info } = await installer.getAtmos(versionSpec, auth, arch, installWrapper, checksumValidation);
 
     core.info(`Successfully set up Atmos version ${versionSpec} in ${toolPath}`);
@@ -105,7 +116,7 @@ export const run = async () => {
       });
     }
 
-    core.setOutput("atmos-version", info?.resolvedVersion);
+    setVersionOutputs(info.resolvedVersion);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     core.setFailed(error instanceof Error ? error.message : `${error}`);

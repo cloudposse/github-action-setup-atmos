@@ -49360,6 +49360,13 @@ const installAtmosVersion = async (info, auth, arch, installWrapper, checksumVal
     core.info(`Successfully installed atmos to ${atmosInstallPath}`);
     return atmosInstallPath;
 };
+const resolveAtmosVersion = async (versionSpec, auth, arch) => {
+    const info = await getMatchingVersion(versionSpec, auth, arch);
+    if (!info) {
+        throw new Error(`Unable to find atmos version '${versionSpec}' for platform ${external_os_default().platform()} and architecture ${arch}.`);
+    }
+    return info;
+};
 const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), installWrapper, checksumValidation = "warn") => {
     const osPlat = external_os_default().platform();
     const toolCacheName = getToolCacheName(installWrapper);
@@ -49379,10 +49386,7 @@ const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), 
             });
         }
     }
-    const info = await getMatchingVersion(versionSpec, auth, arch);
-    if (!info) {
-        throw new Error(`Unable to find atmos version '${versionSpec}' for platform ${osPlat} and architecture ${arch}.`);
-    }
+    const info = await resolveAtmosVersion(versionSpec, auth, arch);
     const { resolvedVersion } = info;
     const cachedPath = tool_cache.find(toolCacheName, resolvedVersion, arch);
     if (cachedPath) {
@@ -49456,6 +49460,10 @@ const getVersionFromFile = (filePath) => {
     }
     return version;
 };
+const setVersionOutputs = (version) => {
+    core.setOutput("atmos-version", version);
+    core.setOutput("atmos-image", `ghcr.io/cloudposse/atmos:${version.replace(/^v/, "")}`);
+};
 const run = async () => {
     try {
         let versionSpec = core.getInput("atmos-version");
@@ -49476,6 +49484,11 @@ const run = async () => {
         const checksumValidation = parseChecksumValidationMode(core.getInput("checksum-validation"));
         const token = core.getInput("token");
         const auth = !token ? undefined : `token ${token}`;
+        if (!core.getBooleanInput("install")) {
+            const info = await resolveAtmosVersion(versionSpec, auth, arch);
+            setVersionOutputs(info.resolvedVersion);
+            return;
+        }
         const { toolPath, info } = await getAtmos(versionSpec, auth, arch, installWrapper, checksumValidation);
         core.info(`Successfully set up Atmos version ${versionSpec} in ${toolPath}`);
         if (core.getBooleanInput("install-toolchain")) {
@@ -49484,7 +49497,7 @@ const run = async () => {
                 stdio: "inherit"
             });
         }
-        core.setOutput("atmos-version", info?.resolvedVersion);
+        setVersionOutputs(info.resolvedVersion);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }
     catch (error) {

@@ -540,7 +540,7 @@ describe("Setup Atmos", () => {
 
   describe("run", () => {
     beforeEach(() => {
-      jest.mocked(core.getBooleanInput).mockReturnValue(false);
+      jest.mocked(core.getBooleanInput).mockImplementation((name) => name === "install");
     });
 
     it.each([
@@ -566,7 +566,7 @@ describe("Setup Atmos", () => {
 
     it.each([false, true])("runs toolchain install with wrapper=%s", async (wrapped) => {
       jest.spyOn(core, "getInput").mockImplementation((name) => (name === "install-wrapper" ? String(wrapped) : ""));
-      jest.spyOn(core, "getBooleanInput").mockImplementation((name) => name === "install-toolchain");
+      jest.spyOn(core, "getBooleanInput").mockReturnValue(true);
       const toolPath = path.resolve("tool cache");
       jest.spyOn(installer, "getAtmos").mockResolvedValue({ toolPath, info: versionInfo });
       const execute = jest.spyOn(childProcess, "execFileSync").mockReturnValue(Buffer.alloc(0));
@@ -592,6 +592,23 @@ describe("Setup Atmos", () => {
       await run();
 
       expect(core.setFailed).toHaveBeenCalledWith("toolchain install failed");
+    });
+
+    it("resolves the image from .tool-versions without installing anything", async () => {
+      jest.mocked(core.getBooleanInput).mockImplementation((name) => name === "install-toolchain");
+      jest.mocked(core.getInput).mockImplementation((name) => (name === "atmos-version-file" ? ".tool-versions" : ""));
+      mockReadFileSync(() => "atmos 1.222.0");
+      const resolve = jest.spyOn(installer, "resolveAtmosVersion").mockResolvedValue(versionInfo);
+      const install = jest.spyOn(installer, "getAtmos");
+      const execute = jest.spyOn(childProcess, "execFileSync");
+
+      await run();
+
+      expect(resolve).toHaveBeenCalledWith("1.222.0", undefined, os.arch());
+      expect(core.setOutput).toHaveBeenCalledWith("atmos-version", "v1.222.0");
+      expect(core.setOutput).toHaveBeenCalledWith("atmos-image", "ghcr.io/cloudposse/atmos:1.222.0");
+      expect(install).not.toHaveBeenCalled();
+      expect(execute).not.toHaveBeenCalled();
     });
 
     it("sets the resolved version output", async () => {
