@@ -9,6 +9,11 @@ describe("parseToolVersions", () => {
     expect(parseToolVersions("terraform 1.7.0\natmos 1.15.0\n")).toBe("1.15.0");
   });
 
+  it("selects the first version of the qualified Atmos tool", () => {
+    const content = "hashicorp/terraform 1.9.8\nother/atmos 9.0.0\ncloudposse/atmos v1.235.0 1.234.0\nhelm/helm 3.0.0";
+    expect(parseToolVersions(content)).toBe("v1.235.0");
+  });
+
   it("ignores comments and blank lines", () => {
     expect(parseToolVersions("# pinned tools\n\n  atmos   1.13.0  \n")).toBe("1.13.0");
   });

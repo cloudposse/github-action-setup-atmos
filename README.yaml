@@ -74,7 +74,7 @@ usage: |-
   ````
 
   The version can also be read from a file with the `atmos-version-file` input. This supports the asdf/mise
-  `.tool-versions` format (an `atmos <version>` line) as well as a plain version file whose contents are the version
+  `.tool-versions` format (the first version listed for `atmos` or `cloudposse/atmos`) as well as a plain version file whose contents are the version
   (e.g. `.atmos-version`):
 
   ```yaml

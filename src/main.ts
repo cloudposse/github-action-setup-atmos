@@ -8,8 +8,6 @@ import * as core from "@actions/core";
 import { getAtmosBinaryName } from "./atmos-bin";
 import * as installer from "./installer";
 
-const ATMOS_TOOL_NAME = "atmos";
-
 // Parses `.tool-versions` content (asdf/mise format) and returns the atmos
 // version, or an empty string when none is declared. Lines look like
 // `atmos 1.15.0`; comments (`#`) and blank lines are ignored.
@@ -23,7 +21,7 @@ export const parseToolVersions = (content: string): string => {
 
     const [tool, version] = trimmed.split("#", 1)[0].trim().split(/\s+/);
 
-    if (tool === ATMOS_TOOL_NAME && version) {
+    if ((tool === "atmos" || tool === "cloudposse/atmos") && version) {
       return version;
     }
   }

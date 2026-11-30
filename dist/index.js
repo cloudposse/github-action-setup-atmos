@@ -49412,7 +49412,6 @@ const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), 
 
 
 
-const ATMOS_TOOL_NAME = "atmos";
 // Parses `.tool-versions` content (asdf/mise format) and returns the atmos
 // version, or an empty string when none is declared. Lines look like
 // `atmos 1.15.0`; comments (`#`) and blank lines are ignored.
@@ -49423,7 +49422,7 @@ const parseToolVersions = (content) => {
             continue;
         }
         const [tool, version] = trimmed.split("#", 1)[0].trim().split(/\s+/);
-        if (tool === ATMOS_TOOL_NAME && version) {
+        if ((tool === "atmos" || tool === "cloudposse/atmos") && version) {
             return version;
         }
     }
