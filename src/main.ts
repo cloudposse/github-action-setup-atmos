@@ -1,9 +1,11 @@
+import { execFileSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
 
 import * as core from "@actions/core";
 
+import { getAtmosBinaryName } from "./atmos-bin";
 import * as installer from "./installer";
 
 const ATMOS_TOOL_NAME = "atmos";
@@ -95,6 +97,13 @@ export const run = async () => {
     const { toolPath, info } = await installer.getAtmos(versionSpec, auth, arch, installWrapper, checksumValidation);
 
     core.info(`Successfully set up Atmos version ${versionSpec} in ${toolPath}`);
+
+    if (core.getBooleanInput("install-toolchain")) {
+      core.info("Running atmos toolchain install");
+      execFileSync(path.join(toolPath, getAtmosBinaryName(installWrapper)), ["toolchain", "install"], {
+        stdio: "inherit"
+      });
+    }
 
     core.setOutput("atmos-version", info?.resolvedVersion);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

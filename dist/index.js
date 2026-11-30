@@ -49015,6 +49015,8 @@ var __webpack_exports__ = {};
 // ESM COMPAT FLAG
 __nccwpck_require__.r(__webpack_exports__);
 
+// EXTERNAL MODULE: external "child_process"
+var external_child_process_ = __nccwpck_require__(2081);
 // EXTERNAL MODULE: external "fs"
 var external_fs_ = __nccwpck_require__(7147);
 var external_fs_default = /*#__PURE__*/__nccwpck_require__.n(external_fs_);
@@ -49026,17 +49028,6 @@ var external_path_ = __nccwpck_require__(1017);
 var external_path_default = /*#__PURE__*/__nccwpck_require__.n(external_path_);
 // EXTERNAL MODULE: ./node_modules/@actions/core/lib/core.js
 var core = __nccwpck_require__(2186);
-// EXTERNAL MODULE: external "crypto"
-var external_crypto_ = __nccwpck_require__(6113);
-var external_crypto_default = /*#__PURE__*/__nccwpck_require__.n(external_crypto_);
-// EXTERNAL MODULE: ./node_modules/@actions/io/lib/io.js
-var io = __nccwpck_require__(7436);
-// EXTERNAL MODULE: ./node_modules/@actions/tool-cache/lib/tool-cache.js
-var tool_cache = __nccwpck_require__(7784);
-// EXTERNAL MODULE: ./node_modules/octokit/dist-node/index.js
-var dist_node = __nccwpck_require__(7467);
-// EXTERNAL MODULE: ./node_modules/semver/index.js
-var semver = __nccwpck_require__(1383);
 ;// CONCATENATED MODULE: ./src/system.ts
 
 const isWindowsPlatform = (platform) => platform.startsWith("win");
@@ -49069,6 +49060,17 @@ const getAtmosBinaryName = (wrapped = false) => {
 const getAtmosWrappedBinaryName = () => getAtmosBinaryName(true);
 const getAtmosWrappedPath = () => [process.env.ATMOS_CLI_PATH, getAtmosWrappedBinaryName()].join(sep);
 
+// EXTERNAL MODULE: external "crypto"
+var external_crypto_ = __nccwpck_require__(6113);
+var external_crypto_default = /*#__PURE__*/__nccwpck_require__.n(external_crypto_);
+// EXTERNAL MODULE: ./node_modules/@actions/io/lib/io.js
+var io = __nccwpck_require__(7436);
+// EXTERNAL MODULE: ./node_modules/@actions/tool-cache/lib/tool-cache.js
+var tool_cache = __nccwpck_require__(7784);
+// EXTERNAL MODULE: ./node_modules/octokit/dist-node/index.js
+var dist_node = __nccwpck_require__(7467);
+// EXTERNAL MODULE: ./node_modules/semver/index.js
+var semver = __nccwpck_require__(1383);
 ;// CONCATENATED MODULE: ./src/installer.ts
 
 
@@ -49404,6 +49406,8 @@ const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), 
 
 
 
+
+
 const ATMOS_TOOL_NAME = "atmos";
 // Parses `.tool-versions` content (asdf/mise format) and returns the atmos
 // version, or an empty string when none is declared. Lines look like
@@ -49474,6 +49478,12 @@ const run = async () => {
         const auth = !token ? undefined : `token ${token}`;
         const { toolPath, info } = await getAtmos(versionSpec, auth, arch, installWrapper, checksumValidation);
         core.info(`Successfully set up Atmos version ${versionSpec} in ${toolPath}`);
+        if (core.getBooleanInput("install-toolchain")) {
+            core.info("Running atmos toolchain install");
+            (0,external_child_process_.execFileSync)(external_path_default().join(toolPath, getAtmosBinaryName(installWrapper)), ["toolchain", "install"], {
+                stdio: "inherit"
+            });
+        }
         core.setOutput("atmos-version", info?.resolvedVersion);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }

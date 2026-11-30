@@ -1,3 +1,4 @@
+import childProcess from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -127,10 +128,10 @@ describe("Setup Atmos", () => {
 
   describe("release assets", () => {
     it.each`
-      version              | expected
-      ${"1.10beta1"}      | ${"1.10.0-beta.1"}
-      ${"1.10rc1"}        | ${"1.10.0-rc.1"}
-      ${"v1.222.0-rc.1"}  | ${"1.222.0-rc.1"}
+      version            | expected
+      ${"1.10beta1"}     | ${"1.10.0-beta.1"}
+      ${"1.10rc1"}       | ${"1.10.0-rc.1"}
+      ${"v1.222.0-rc.1"} | ${"1.222.0-rc.1"}
     `("normalizes $version to semver", ({ version, expected }) => {
       expect(installer.makeSemver(version)).toEqual(expected);
     });
@@ -235,14 +236,13 @@ describe("Setup Atmos", () => {
     });
 
     it("rejects missing checksum entries", () => {
-      expect(() => installer.getExpectedChecksum("", "atmos_1.222.0_linux_amd64")).toThrow(
-        "Unable to find checksum"
-      );
+      expect(() => installer.getExpectedChecksum("", "atmos_1.222.0_linux_amd64")).toThrow("Unable to find checksum");
     });
 
     it("rejects invalid checksum entries", () => {
-      expect(() => installer.getExpectedChecksum("not-a-sha  atmos_1.222.0_linux_amd64", "atmos_1.222.0_linux_amd64"))
-        .toThrow("Invalid SHA256 checksum");
+      expect(() =>
+        installer.getExpectedChecksum("not-a-sha  atmos_1.222.0_linux_amd64", "atmos_1.222.0_linux_amd64")
+      ).toThrow("Invalid SHA256 checksum");
     });
 
     it("verifies a downloaded file against SHA256SUMS", () => {
@@ -539,6 +539,10 @@ describe("Setup Atmos", () => {
   });
 
   describe("run", () => {
+    beforeEach(() => {
+      jest.mocked(core.getBooleanInput).mockReturnValue(false);
+    });
+
     it.each([
       ["", ".tool-versions", "1.2.3"],
       ["latest", ".tool-versions", "latest"],
@@ -560,7 +564,38 @@ describe("Setup Atmos", () => {
       if (explicit || !file) expect(fs.readFileSync).not.toHaveBeenCalled();
     });
 
+    it.each([false, true])("runs toolchain install with wrapper=%s", async (wrapped) => {
+      jest.spyOn(core, "getInput").mockImplementation((name) => (name === "install-wrapper" ? String(wrapped) : ""));
+      jest.spyOn(core, "getBooleanInput").mockImplementation((name) => name === "install-toolchain");
+      const toolPath = path.resolve("tool cache");
+      jest.spyOn(installer, "getAtmos").mockResolvedValue({ toolPath, info: versionInfo });
+      const execute = jest.spyOn(childProcess, "execFileSync").mockReturnValue(Buffer.alloc(0));
+
+      await run();
+
+      const name = wrapped ? "atmos-bin" : "atmos";
+      expect(execute).toHaveBeenCalledWith(
+        path.join(toolPath, process.platform === "win32" ? name + ".exe" : name),
+        ["toolchain", "install"],
+        { stdio: "inherit" }
+      );
+    });
+
+    it("fails setup if toolchain installation fails", async () => {
+      jest.mocked(core.getBooleanInput).mockReturnValue(true);
+      jest.spyOn(core, "getInput").mockReturnValue("");
+      jest.spyOn(installer, "getAtmos").mockResolvedValue({ toolPath: "/cache/atmos", info: versionInfo });
+      jest.spyOn(childProcess, "execFileSync").mockImplementation(() => {
+        throw new Error("toolchain install failed");
+      });
+
+      await run();
+
+      expect(core.setFailed).toHaveBeenCalledWith("toolchain install failed");
+    });
+
     it("sets the resolved version output", async () => {
+      const execute = jest.spyOn(childProcess, "execFileSync").mockReturnValue(Buffer.alloc(0));
       jest
         .spyOn(core, "getInput")
         .mockReturnValueOnce("latest")
@@ -576,6 +611,7 @@ describe("Setup Atmos", () => {
 
       await run();
 
+      expect(execute).not.toHaveBeenCalled();
       expect(core.setOutput).toHaveBeenCalledWith("atmos-version", "v1.222.0");
     });
 

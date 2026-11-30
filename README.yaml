@@ -85,7 +85,10 @@ usage: |-
       uses: cloudposse/github-action-setup-atmos@v3
       with:
         atmos-version-file: .tool-versions
+        install-toolchain: true
   ```
+
+  Set `install-toolchain: true` to run `atmos toolchain install` after setup. This option defaults to `false` and works independently of `atmos-version-file`.
 
   When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence.
 

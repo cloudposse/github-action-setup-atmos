@@ -13,6 +13,10 @@ inputs:
       <version>` line) and a plain version file whose contents are the version (e.g. `.atmos-version`). When both
       `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence.
     required: false
+  install-toolchain:
+    description: "Run `atmos toolchain install` after setting up Atmos to install tools declared in the repository’s `.tool-versions` file."
+    required: false
+    default: "false"
   install-wrapper:
     description:
       Flag to indicate if the wrapper script will be installed to wrap subsequent calls of the `atmos` binary and expose

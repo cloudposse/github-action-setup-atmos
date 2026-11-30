@@ -79,7 +79,10 @@ steps:
     uses: cloudposse/github-action-setup-atmos@v3
     with:
       atmos-version-file: .tool-versions
+      install-toolchain: true
 ```
+
+Set `install-toolchain: true` to run `atmos toolchain install` after setup. This option defaults to `false` and works independently of `atmos-version-file`.
 
 When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence.
 
@@ -136,6 +139,7 @@ steps:
 | atmos-version | Version Spec of the version to use. Defaults to latest when no version file is supplied. Examples: 1.x, 10.15.1, >=10.15.0. |  | false |
 | atmos-version-file | Path to a file that declares the atmos version to use. Supports the asdf/mise `.tool-versions` format (an `atmos <version>` line) and a plain version file whose contents are the version (e.g. `.atmos-version`). When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence. |  | false |
 | checksum-validation | Controls SHA256SUMS validation. Use `warn` to validate when checksums are published and warn when they are missing, `enforce` to fail when checksums are missing, or `skip` to disable checksum validation. Checksum mismatches always fail when validation runs. | warn | false |
+| install-toolchain | Run `atmos toolchain install` after setting up Atmos to install tools declared in the repository’s `.tool-versions` file. | false | false |
 | install-wrapper | Flag to indicate if the wrapper script will be installed to wrap subsequent calls of the `atmos` binary and expose its STDOUT, STDERR, and exit code as outputs named `stdout`, `stderr`, and `exitcode` respectively. Defaults to `true`. | true | false |
 | token | Used to pull atmos distributions from Cloud Posse's GitHub repository. Since there's a default, this is typically not supplied by the user. When running this action on github.com, the default value is sufficient. When running on GHES, you can pass a personal access token for github.com if you are experiencing rate limiting. | ${{ github.server\_url == 'https://github.com' && github.token \|\| '' }} | false |
 <!-- markdownlint-restore -->
