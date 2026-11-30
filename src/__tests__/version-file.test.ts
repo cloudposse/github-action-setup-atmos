@@ -50,6 +50,19 @@ describe("getVersionFromFile", () => {
     expect(getVersionFromFile(filePath)).toBe("1.15.0");
   });
 
+  it("reads the Atmos entry from a renamed tool manifest", () => {
+    const file = write(".tool-versions.ci", "terraform 1.7.0\ncloudposse/atmos v1.222.0 1.221.0");
+    expect(getVersionFromFile(file)).toBe("v1.222.0");
+  });
+
+  it("rejects a renamed manifest containing only other tools", () => {
+    expect(() => getVersionFromFile(write("ci.versions", "terraform 1.7.0"))).toThrow("No atmos version found");
+  });
+
+  it.each(["latest", ">=1.2.0 <2"])("preserves the plain version selector %s", (spec) => {
+    expect(getVersionFromFile(write("ci.version", spec))).toBe(spec);
+  });
+
   it("reads a plain version file as the version", () => {
     const filePath = write(".atmos-version", "1.14.0\n");
     expect(getVersionFromFile(filePath)).toBe("1.14.0");

@@ -49028,6 +49028,8 @@ var external_path_ = __nccwpck_require__(1017);
 var external_path_default = /*#__PURE__*/__nccwpck_require__.n(external_path_);
 // EXTERNAL MODULE: ./node_modules/@actions/core/lib/core.js
 var core = __nccwpck_require__(2186);
+// EXTERNAL MODULE: ./node_modules/semver/index.js
+var semver = __nccwpck_require__(1383);
 ;// CONCATENATED MODULE: ./src/system.ts
 
 const isWindowsPlatform = (platform) => platform.startsWith("win");
@@ -49069,8 +49071,6 @@ var io = __nccwpck_require__(7436);
 var tool_cache = __nccwpck_require__(7784);
 // EXTERNAL MODULE: ./node_modules/octokit/dist-node/index.js
 var dist_node = __nccwpck_require__(7467);
-// EXTERNAL MODULE: ./node_modules/semver/index.js
-var semver = __nccwpck_require__(1383);
 ;// CONCATENATED MODULE: ./src/installer.ts
 
 
@@ -49412,6 +49412,7 @@ const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), 
 
 
 
+
 // Parses `.tool-versions` content (asdf/mise format) and returns the atmos
 // version, or an empty string when none is declared. Lines look like
 // `atmos 1.15.0`; comments (`#`) and blank lines are ignored.
@@ -49434,7 +49435,7 @@ const parsePlainVersion = (content) => {
     for (const line of content.split(/\r?\n/)) {
         const trimmed = line.trim();
         if (trimmed && !trimmed.startsWith("#")) {
-            return trimmed;
+            return trimmed === "latest" || semver.validRange(trimmed) ? trimmed : "";
         }
     }
     return "";
@@ -49455,7 +49456,10 @@ const getVersionFromFile = (filePath, required = true) => {
         }
         throw error;
     }
-    const version = external_path_default().basename(filePath) === ".tool-versions" ? parseToolVersions(content) : parsePlainVersion(content);
+    let version = parseToolVersions(content);
+    if (!version && external_path_default().basename(filePath) !== ".tool-versions") {
+        version = parsePlainVersion(content);
+    }
     if (!version && required) {
         throw new Error(`No atmos version found in '${filePath}'`);
     }

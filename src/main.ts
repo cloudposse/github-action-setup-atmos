@@ -4,6 +4,7 @@ import os from "os";
 import path from "path";
 
 import * as core from "@actions/core";
+import * as semver from "semver";
 
 import { getAtmosBinaryName } from "./atmos-bin";
 import * as installer from "./installer";
@@ -36,7 +37,7 @@ const parsePlainVersion = (content: string): string => {
     const trimmed = line.trim();
 
     if (trimmed && !trimmed.startsWith("#")) {
-      return trimmed;
+      return trimmed === "latest" || semver.validRange(trimmed) ? trimmed : "";
     }
   }
 
@@ -57,8 +58,10 @@ export const getVersionFromFile = (filePath: string, required = true): string =>
     }
     throw error;
   }
-  const version =
-    path.basename(filePath) === ".tool-versions" ? parseToolVersions(content) : parsePlainVersion(content);
+  let version = parseToolVersions(content);
+  if (!version && path.basename(filePath) !== ".tool-versions") {
+    version = parsePlainVersion(content);
+  }
 
   if (!version && required) {
     throw new Error(`No atmos version found in '${filePath}'`);
