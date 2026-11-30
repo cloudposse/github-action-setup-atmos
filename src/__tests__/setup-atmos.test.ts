@@ -546,7 +546,7 @@ describe("Setup Atmos", () => {
     it.each([
       ["", ".tool-versions", "1.2.3"],
       ["latest", ".tool-versions", "latest"],
-      ["", "", "latest"]
+      ["", "", "1.2.3"]
     ])("resolves version %j with file %j to %j", async (explicit, file, expected) => {
       jest.spyOn(core, "getInput").mockImplementation((name) => {
         if (name === "atmos-version") return explicit;
@@ -561,7 +561,7 @@ describe("Setup Atmos", () => {
       await run();
 
       expect(install.mock.calls[0][0]).toBe(expected);
-      if (explicit || !file) expect(fs.readFileSync).not.toHaveBeenCalled();
+      if (explicit) expect(fs.readFileSync).not.toHaveBeenCalled();
     });
 
     it.each([false, true])("runs toolchain install with wrapper=%s", async (wrapped) => {
@@ -596,7 +596,7 @@ describe("Setup Atmos", () => {
 
     it("resolves the image from .tool-versions without installing anything", async () => {
       jest.mocked(core.getBooleanInput).mockImplementation((name) => name === "install-toolchain");
-      jest.mocked(core.getInput).mockImplementation((name) => (name === "atmos-version-file" ? ".tool-versions" : ""));
+      jest.mocked(core.getInput).mockReturnValue("");
       mockReadFileSync(() => "atmos 1.222.0");
       const resolve = jest.spyOn(installer, "resolveAtmosVersion").mockResolvedValue(versionInfo);
       const install = jest.spyOn(installer, "getAtmos");

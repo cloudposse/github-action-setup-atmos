@@ -55,6 +55,11 @@ describe("getVersionFromFile", () => {
     expect(getVersionFromFile(filePath)).toBe("1.14.0");
   });
 
+  it("falls back when the discovered file is missing or contains only other tools", () => {
+    expect(getVersionFromFile(path.join(dir, ".tool-versions"), false)).toBe("");
+    expect(getVersionFromFile(write(".tool-versions", "terraform 1.7.0"), false)).toBe("");
+  });
+
   it("throws when the file does not exist", () => {
     expect(() => getVersionFromFile(path.join(dir, "missing"))).toThrow("does not exist");
   });

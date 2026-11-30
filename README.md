@@ -67,9 +67,8 @@ steps:
       atmos-version: 0.15.0
 ````
 
-The version can also be read from a file with the `atmos-version-file` input. This supports the asdf/mise
-`.tool-versions` format (the first version listed for `atmos` or `cloudposse/atmos`) as well as a plain version file whose contents are the version
-(e.g. `.atmos-version`):
+After checkout, setup reads the first version listed for `atmos` or `cloudposse/atmos` in the workspace’s `.tool-versions`.
+If the file or Atmos entry is absent, setup uses `latest`. Set `atmos-version-file` to select another file, such as `.atmos-version`.
 
 ```yaml
 steps:
@@ -78,7 +77,6 @@ steps:
   - name: Setup atmos
     uses: cloudposse/github-action-setup-atmos@v3
     with:
-      atmos-version-file: .tool-versions
       install-toolchain: true
 ```
 
@@ -100,7 +98,6 @@ jobs:
       - id: atmos
         uses: cloudposse/github-action-setup-atmos@v3
         with:
-          atmos-version-file: .tool-versions
           install: false
   plan:
     needs: setup
@@ -161,8 +158,8 @@ steps:
 <!-- markdownlint-disable -->
 | Name | Description | Default | Required |
 |------|-------------|---------|----------|
-| atmos-version | Version Spec of the version to use. Defaults to latest when no version file is supplied. Examples: 1.x, 10.15.1, >=10.15.0. |  | false |
-| atmos-version-file | Path to a file that declares the atmos version to use. Supports the asdf/mise `.tool-versions` format (the first version listed for `atmos` or `cloudposse/atmos`) and a plain version file whose contents are the version (e.g. `.atmos-version`). When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence. |  | false |
+| atmos-version | Version Spec of the version to use. Defaults to the workspace .tool-versions pin, then latest. Examples: 1.x, 10.15.1, >=10.15.0. |  | false |
+| atmos-version-file | Optional override for the automatically discovered workspace .tool-versions file. Supports the asdf/mise `.tool-versions` format (the first version listed for `atmos` or `cloudposse/atmos`) and a plain version file whose contents are the version (e.g. `.atmos-version`). When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence. |  | false |
 | checksum-validation | Controls SHA256SUMS validation. Use `warn` to validate when checksums are published and warn when they are missing, `enforce` to fail when checksums are missing, or `skip` to disable checksum validation. Checksum mismatches always fail when validation runs. | warn | false |
 | install | Install Atmos on the runner. Set to false to return the version and container image and skip all installation. | true | false |
 | install-toolchain | Run `atmos toolchain install` after setting up Atmos to install tools declared in the repository’s `.tool-versions` file. | false | false |

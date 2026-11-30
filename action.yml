@@ -6,10 +6,10 @@ branding:
   color: "blue"
 inputs:
   atmos-version:
-    description: "Version Spec of the version to use. Defaults to latest when no version file is supplied. Examples: 1.x, 10.15.1, >=10.15.0."
+    description: "Version Spec of the version to use. Defaults to the workspace .tool-versions pin, then latest. Examples: 1.x, 10.15.1, >=10.15.0."
   atmos-version-file:
     description:
-      Path to a file that declares the atmos version to use. Supports the asdf/mise `.tool-versions` format (the first
+      Optional override for the automatically discovered workspace .tool-versions file. Supports the asdf/mise `.tool-versions` format (the first
       version listed for `atmos` or `cloudposse/atmos`) and a plain version file whose contents are the version (e.g. `.atmos-version`). When both
       `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence.
     required: false

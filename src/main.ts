@@ -46,12 +46,13 @@ const parsePlainVersion = (content: string): string => {
 // Reads an atmos version from a version file. Supports the asdf/mise
 // `.tool-versions` format (an `atmos <version>` line) and a plain version file
 // whose contents are the version string (e.g. `.atmos-version`).
-export const getVersionFromFile = (filePath: string): string => {
+export const getVersionFromFile = (filePath: string, required = true): string => {
   let content: string;
   try {
     content = fs.readFileSync(filePath, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      if (!required) return "";
       throw new Error(`The atmos-version-file '${filePath}' does not exist`);
     }
     throw error;
@@ -59,7 +60,7 @@ export const getVersionFromFile = (filePath: string): string => {
   const version =
     path.basename(filePath) === ".tool-versions" ? parseToolVersions(content) : parsePlainVersion(content);
 
-  if (!version) {
+  if (!version && required) {
     throw new Error(`No atmos version found in '${filePath}'`);
   }
 
@@ -76,15 +77,15 @@ export const run = async () => {
     let versionSpec = core.getInput("atmos-version");
     const versionFile = core.getInput("atmos-version-file");
 
-    if (versionFile) {
-      if (versionSpec) {
-        core.warning(
-          "Both 'atmos-version' and 'atmos-version-file' inputs are specified, only 'atmos-version' will be used."
-        );
-      } else {
-        versionSpec = getVersionFromFile(versionFile);
-        core.info(`Resolved atmos version '${versionSpec}' from '${versionFile}'`);
-      }
+    if (versionSpec && versionFile) {
+      core.warning(
+        "Both 'atmos-version' and 'atmos-version-file' inputs are specified, only 'atmos-version' will be used."
+      );
+    }
+    if (!versionSpec) {
+      const file = versionFile || path.resolve(process.env.GITHUB_WORKSPACE || ".", ".tool-versions");
+      versionSpec = getVersionFromFile(file, Boolean(versionFile));
+      if (versionSpec) core.info(`Resolved atmos version '${versionSpec}' from '${file}'`);
     }
 
     versionSpec ||= "latest";
