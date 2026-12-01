@@ -396,13 +396,23 @@ export const installAtmosVersion = async (
   return atmosInstallPath;
 };
 
+export const resolveAtmosVersion = async (versionSpec: string, auth: string | undefined, arch: string) => {
+  const info = await getMatchingVersion(versionSpec, auth, arch);
+  if (!info) {
+    throw new Error(
+      `Unable to find atmos version '${versionSpec}' for platform ${os.platform()} and architecture ${arch}.`
+    );
+  }
+  return info;
+};
+
 export const getAtmos = async (
   versionSpec: string,
   auth: string | undefined,
   arch: string = os.arch(),
   installWrapper: boolean,
   checksumValidation: ChecksumValidationMode = "warn"
-): Promise<{ toolPath: string; info: IAtmosVersionInfo | null }> => {
+): Promise<{ toolPath: string; info: IAtmosVersionInfo }> => {
   const osPlat: string = os.platform();
   const toolCacheName = getToolCacheName(installWrapper);
 
@@ -426,10 +436,7 @@ export const getAtmos = async (
     }
   }
 
-  const info: IAtmosVersionInfo | null = await getMatchingVersion(versionSpec, auth, arch);
-  if (!info) {
-    throw new Error(`Unable to find atmos version '${versionSpec}' for platform ${osPlat} and architecture ${arch}.`);
-  }
+  const info = await resolveAtmosVersion(versionSpec, auth, arch);
 
   const { resolvedVersion } = info;
 

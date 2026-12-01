@@ -49015,25 +49015,19 @@ var __webpack_exports__ = {};
 // ESM COMPAT FLAG
 __nccwpck_require__.r(__webpack_exports__);
 
-// EXTERNAL MODULE: external "os"
-var external_os_ = __nccwpck_require__(2037);
-var external_os_default = /*#__PURE__*/__nccwpck_require__.n(external_os_);
-// EXTERNAL MODULE: ./node_modules/@actions/core/lib/core.js
-var core = __nccwpck_require__(2186);
-// EXTERNAL MODULE: external "crypto"
-var external_crypto_ = __nccwpck_require__(6113);
-var external_crypto_default = /*#__PURE__*/__nccwpck_require__.n(external_crypto_);
+// EXTERNAL MODULE: external "child_process"
+var external_child_process_ = __nccwpck_require__(2081);
 // EXTERNAL MODULE: external "fs"
 var external_fs_ = __nccwpck_require__(7147);
 var external_fs_default = /*#__PURE__*/__nccwpck_require__.n(external_fs_);
+// EXTERNAL MODULE: external "os"
+var external_os_ = __nccwpck_require__(2037);
+var external_os_default = /*#__PURE__*/__nccwpck_require__.n(external_os_);
 // EXTERNAL MODULE: external "path"
 var external_path_ = __nccwpck_require__(1017);
-// EXTERNAL MODULE: ./node_modules/@actions/io/lib/io.js
-var io = __nccwpck_require__(7436);
-// EXTERNAL MODULE: ./node_modules/@actions/tool-cache/lib/tool-cache.js
-var tool_cache = __nccwpck_require__(7784);
-// EXTERNAL MODULE: ./node_modules/octokit/dist-node/index.js
-var dist_node = __nccwpck_require__(7467);
+var external_path_default = /*#__PURE__*/__nccwpck_require__.n(external_path_);
+// EXTERNAL MODULE: ./node_modules/@actions/core/lib/core.js
+var core = __nccwpck_require__(2186);
 // EXTERNAL MODULE: ./node_modules/semver/index.js
 var semver = __nccwpck_require__(1383);
 ;// CONCATENATED MODULE: ./src/system.ts
@@ -49068,6 +49062,15 @@ const getAtmosBinaryName = (wrapped = false) => {
 const getAtmosWrappedBinaryName = () => getAtmosBinaryName(true);
 const getAtmosWrappedPath = () => [process.env.ATMOS_CLI_PATH, getAtmosWrappedBinaryName()].join(sep);
 
+// EXTERNAL MODULE: external "crypto"
+var external_crypto_ = __nccwpck_require__(6113);
+var external_crypto_default = /*#__PURE__*/__nccwpck_require__.n(external_crypto_);
+// EXTERNAL MODULE: ./node_modules/@actions/io/lib/io.js
+var io = __nccwpck_require__(7436);
+// EXTERNAL MODULE: ./node_modules/@actions/tool-cache/lib/tool-cache.js
+var tool_cache = __nccwpck_require__(7784);
+// EXTERNAL MODULE: ./node_modules/octokit/dist-node/index.js
+var dist_node = __nccwpck_require__(7467);
 ;// CONCATENATED MODULE: ./src/installer.ts
 
 
@@ -49357,6 +49360,13 @@ const installAtmosVersion = async (info, auth, arch, installWrapper, checksumVal
     core.info(`Successfully installed atmos to ${atmosInstallPath}`);
     return atmosInstallPath;
 };
+const resolveAtmosVersion = async (versionSpec, auth, arch) => {
+    const info = await getMatchingVersion(versionSpec, auth, arch);
+    if (!info) {
+        throw new Error(`Unable to find atmos version '${versionSpec}' for platform ${external_os_default().platform()} and architecture ${arch}.`);
+    }
+    return info;
+};
 const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), installWrapper, checksumValidation = "warn") => {
     const osPlat = external_os_default().platform();
     const toolCacheName = getToolCacheName(installWrapper);
@@ -49376,10 +49386,7 @@ const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), 
             });
         }
     }
-    const info = await getMatchingVersion(versionSpec, auth, arch);
-    if (!info) {
-        throw new Error(`Unable to find atmos version '${versionSpec}' for platform ${osPlat} and architecture ${arch}.`);
-    }
+    const info = await resolveAtmosVersion(versionSpec, auth, arch);
     const { resolvedVersion } = info;
     const cachedPath = tool_cache.find(toolCacheName, resolvedVersion, arch);
     if (cachedPath) {
@@ -49401,18 +49408,101 @@ const getAtmos = async (versionSpec, auth, arch = external_os_default().arch(), 
 
 
 
+
+
+
+
+
+// Parses `.tool-versions` content (asdf/mise format) and returns the atmos
+// version, or an empty string when none is declared. Lines look like
+// `atmos 1.15.0`; comments (`#`) and blank lines are ignored.
+const parseToolVersions = (content) => {
+    for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) {
+            continue;
+        }
+        const [tool, version] = trimmed.split("#", 1)[0].trim().split(/\s+/);
+        if ((tool === "atmos" || tool === "cloudposse/atmos") && version) {
+            return version;
+        }
+    }
+    return "";
+};
+// Returns the first non-empty, non-comment line of a plain version file
+// (e.g. `.atmos-version`), or an empty string when there is none.
+const parsePlainVersion = (content) => {
+    for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (trimmed && !trimmed.startsWith("#")) {
+            return trimmed === "latest" || semver.validRange(trimmed) ? trimmed : "";
+        }
+    }
+    return "";
+};
+// Reads an atmos version from a version file. Supports the asdf/mise
+// `.tool-versions` format (an `atmos <version>` line) and a plain version file
+// whose contents are the version string (e.g. `.atmos-version`).
+const getVersionFromFile = (filePath, required = true) => {
+    let content;
+    try {
+        content = external_fs_default().readFileSync(filePath, "utf8");
+    }
+    catch (error) {
+        if (error.code === "ENOENT") {
+            if (!required)
+                return "";
+            throw new Error(`The atmos-version-file '${filePath}' does not exist`);
+        }
+        throw error;
+    }
+    let version = parseToolVersions(content);
+    if (!version && external_path_default().basename(filePath) !== ".tool-versions") {
+        version = parsePlainVersion(content);
+    }
+    if (!version && required) {
+        throw new Error(`No atmos version found in '${filePath}'`);
+    }
+    return version;
+};
+const setVersionOutputs = (version) => {
+    core.setOutput("atmos-version", version);
+    core.setOutput("atmos-image", `ghcr.io/cloudposse/atmos:${version.replace(/^v/, "")}`);
+};
 const run = async () => {
     try {
-        const versionSpec = core.getInput("atmos-version");
+        let versionSpec = core.getInput("atmos-version");
+        const versionFile = core.getInput("atmos-version-file");
+        if (versionSpec && versionFile) {
+            core.warning("Both 'atmos-version' and 'atmos-version-file' inputs are specified, only 'atmos-version' will be used.");
+        }
+        if (!versionSpec) {
+            const file = versionFile || external_path_default().resolve(process.env.GITHUB_WORKSPACE || ".", ".tool-versions");
+            versionSpec = getVersionFromFile(file, Boolean(versionFile));
+            if (versionSpec)
+                core.info(`Resolved atmos version '${versionSpec}' from '${file}'`);
+        }
+        versionSpec ||= "latest";
         core.info(`Setup atmos version spec ${versionSpec}`);
         const arch = core.getInput("architecture") || external_os_default().arch();
         const installWrapper = core.getInput("install-wrapper") === "true";
         const checksumValidation = parseChecksumValidationMode(core.getInput("checksum-validation"));
         const token = core.getInput("token");
         const auth = !token ? undefined : `token ${token}`;
+        if (!core.getBooleanInput("install")) {
+            const info = await resolveAtmosVersion(versionSpec, auth, arch);
+            setVersionOutputs(info.resolvedVersion);
+            return;
+        }
         const { toolPath, info } = await getAtmos(versionSpec, auth, arch, installWrapper, checksumValidation);
         core.info(`Successfully set up Atmos version ${versionSpec} in ${toolPath}`);
-        core.setOutput("atmos-version", info?.resolvedVersion);
+        if (core.getBooleanInput("install-toolchain")) {
+            core.info("Running atmos toolchain install");
+            (0,external_child_process_.execFileSync)(external_path_default().join(toolPath, getAtmosBinaryName(installWrapper)), ["toolchain", "install"], {
+                stdio: "inherit"
+            });
+        }
+        setVersionOutputs(info.resolvedVersion);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }
     catch (error) {

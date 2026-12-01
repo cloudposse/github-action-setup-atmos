@@ -73,6 +73,47 @@ usage: |-
         atmos-version: 0.15.0
   ````
 
+  After checkout, setup reads the first version listed for `atmos` or `cloudposse/atmos` in the workspace’s `.tool-versions`.
+  If the file or Atmos entry is absent, setup uses `latest`. Set `atmos-version-file` to select another file, such as `.atmos-version`.
+
+  ```yaml
+  steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup atmos
+      uses: cloudposse/github-action-setup-atmos@v3
+      with:
+        install-toolchain: true
+  ```
+
+  Set `install-toolchain: true` to run `atmos toolchain install` after setup. This option defaults to `false` and works independently of `atmos-version-file`.
+
+  When both `atmos-version` and `atmos-version-file` are set, `atmos-version` takes precedence.
+
+  To select a job container from `.tool-versions`, resolve the image in a preceding job.
+  Setting `install: false` skips both Atmos and toolchain installation.
+
+  ```yaml
+  jobs:
+    setup:
+      runs-on: ubuntu-latest
+      outputs:
+        image: ${{ steps.atmos.outputs.atmos-image }}
+      steps:
+        - uses: actions/checkout@v6
+        - id: atmos
+          uses: cloudposse/github-action-setup-atmos@v3
+          with:
+            install: false
+    plan:
+      needs: setup
+      runs-on: ubuntu-latest
+      container:
+        image: ${{ needs.setup.outputs.image }}
+      steps:
+        - run: atmos version
+  ```
+
   The wrapper script installation can be skipped by setting the `install-wrapper` input to `false`:
 
   ```yaml
